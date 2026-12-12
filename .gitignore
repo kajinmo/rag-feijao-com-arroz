@@ -6,6 +6,19 @@ dist/
 wheels/
 *.egg-info
 
-# Virtual environments
-.venv
+# Virtual environments and secrets
+.venv/
 .env
+
+# Medallion data layers (heavy local artifacts — never commit to Git)
+data/bronze/*
+!data/bronze/.gitkeep
+data/silver/*
+!data/silver/.gitkeep
+data/gold/*
+!data/gold/.gitkeep
+
+# Local caches and test artifacts
+.pytest_cache/
+.ruff_cache/
+*.duckdb.wal

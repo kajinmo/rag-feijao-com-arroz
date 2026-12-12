@@ -1,0 +1,11 @@
+record_id,synthetic_cpf,full_name,context,scenario,expected_wiki_title
+CUST-001,111.000.001-01,Daniel Vorcaro,"Empresário e banqueiro brasileiro, presidente e controlador do Banco Master, atuação no setor financeiro em Minas Gerais e São Paulo.",executive,Daniel Vorcaro
+CUST-002,111.000.002-02,Antônio Augusto Moraes Liberato,"Apresentador de televisão e empresário paulista, conhecido por programas de auditório no SBT e na Record.",civil_vs_stage_name,Gugu Liberato
+CUST-003,111.000.003-03,Senor Abravanel,"Comunicador, apresentador de TV e fundador do grupo empresarial dono do SBT e do Baú da Felicidade.",civil_vs_stage_name,Silvio Santos
+CUST-004,111.000.004-04,Arlette Pinheiro Esteves da Silva,"Atriz brasileira nascida no Rio de Janeiro, indicada ao Oscar pelo filme Central do Brasil.",civil_vs_stage_name,Fernanda Montenegro
+CUST-005,111.000.005-05,Roberto Carlos Braga,"Cantor e compositor capixaba da Jovem Guarda, conhecido como o Rei da música romântica brasileira.",homonym_singer,Roberto Carlos
+CUST-006,111.000.006-06,Roberto Carlos da Silva Rocha,"Ex-futebolista brasileiro, lateral-esquerdo campeão da Copa do Mundo de 2002 pela Seleção Brasileira e ídolo do Real Madrid.",homonym_player,Roberto Carlos (futebolista)
+CUST-007,111.000.007-07,Simone Nassar Tebet,"Política sul-mato-grossense, ex-senadora pelo MDB, candidata à presidência em 2022 e Ministra do Planejamento e Orçamento.",long_article_politician,Simone Tebet
+CUST-008,111.000.008-08,Ayrton Senna da Silva,"Piloto brasileiro de Fórmula 1, tricampeão mundial pela equipe McLaren.",long_article_sports,Ayrton Senna
+CUST-009,111.000.009-09,Carlos Eduardo Mendes Ferreira,"Analista de logística em Campinas (SP), formado em Administração pela PUC-Campinas, atua no setor de varejo alimentício.",negative_ordinary_person,
+CUST-010,111.000.010-10,Roberto Carlos Oliveira dos Santos,"Cirurgião-dentista e proprietário de clínica odontológica em Curitiba (PR), formado pela UFPR em 2014.",negative_homonym_trap,
