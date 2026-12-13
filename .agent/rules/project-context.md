@@ -17,7 +17,7 @@ Build a zero-cost, local Data Engineering + AI Engineering project for **Entity 
 1. **Epic 0 (Done):** Repository hygiene, `.gitignore`, `logbook.md`, `.agent/` rules, dependencies.
 2. **Epic 1 (Done):** Procedural "Feijão com Arroz" MVP in `scripts/` (Tasks 1.1 → 1.4).
 3. **Epic 2 (Done):** Refactored to Hexagonal / Clean Architecture (*Cosmic Python* under `src/wiki_er/`: `domain/`, `ports/`, `adapters/`, `services/`, `entrypoints/`) + two-gear test suite.
-4. **Epic 3 (Pending Approval):** Hardening — hybrid search (SQL/BM25 + vector), formal evaluation metrics (Precision, Recall, FPR), structured logging, Gemini retry/rate-limit handling, and clean CLI.
+4. **Epic 3 (Done):** Hardening — hybrid search (DuckDB FTS/BM25 + vector via pure-domain RRF), formal evaluation metrics (Precision, Recall, F1, FPR) + JSON/Markdown report export, structured logging, selective Gemini retry with jitter, and unified `wiki-er` CLI.
 
 ## Testing & Commit Workflow (Two-Gear Rule)
 - **During development (Low Gear):** Run `uv run pytest` (fast, offline unit tests with in-memory fakes; integration tests deselected by default).

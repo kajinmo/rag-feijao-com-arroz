@@ -74,6 +74,47 @@ class DuckDBVectorStore:
             con.execute(
                 f"CREATE OR REPLACE TABLE {self._table_name} AS SELECT * FROM gold_arrow_table"
             )
+            self._create_fts_index(con)
+
+    @staticmethod
+    def _load_fts_extension(con: duckdb.DuckDBPyConnection) -> None:
+        """Load DuckDB's Full-Text Search (BM25) extension, installing it once if needed."""
+        try:
+            con.execute("LOAD fts")
+        except duckdb.Error:
+            con.execute("INSTALL fts")
+            con.execute("LOAD fts")
+
+    def _fts_schema_name(self) -> str:
+        """Return the schema name DuckDB generates for this table's FTS index."""
+        return f"fts_main_{self._table_name}"
+
+    def _create_fts_index(self, con: duckdb.DuckDBPyConnection) -> None:
+        """Build a Portuguese-aware BM25 full-text index on `title` and `chunk_text`."""
+        self._load_fts_extension(con)
+        # Use Portuguese Snowball stemming + accent/case folding so queries like
+        # "selecao" match "seleção" and proper nouns match regardless of casing.
+        con.execute(
+            f"PRAGMA create_fts_index("
+            f"'{self._table_name}', 'chunk_id', 'title', 'chunk_text', "
+            f"stemmer='portuguese', stopwords='none', strip_accents=1, lower=1, overwrite=1)"
+        )
+
+    def _has_fts_index(self, con: duckdb.DuckDBPyConnection) -> bool:
+        """Return True if the FTS index schema already exists in the DuckDB file."""
+        row = con.execute(
+            "SELECT 1 FROM information_schema.schemata WHERE schema_name = ?",
+            [self._fts_schema_name()],
+        ).fetchone()
+        return row is not None
+
+    def _ensure_fts_index_exists(self) -> None:
+        """Build the FTS index on demand for legacy Gold DBs created before Epic 3."""
+        with duckdb.connect(str(self._db_path), read_only=True) as con:
+            if self._has_fts_index(con):
+                return
+        with duckdb.connect(str(self._db_path)) as con:
+            self._create_fts_index(con)
 
     def search_top_k(
         self,
@@ -83,6 +124,8 @@ class DuckDBVectorStore:
         """Run exact cosine similarity search in DuckDB and return Top-K `RetrievedChunk`s."""
         if not self._db_path.exists():
             raise FileNotFoundError(f"Gold DuckDB database not found at: {self._db_path}")
+        if top_k <= 0:
+            raise ValueError("top_k must be a positive integer.")
         if len(query_embedding) != self._embedding_dim:
             raise ValueError(
                 f"Expected query_embedding of length {self._embedding_dim}, "
@@ -104,6 +147,55 @@ class DuckDBVectorStore:
         """
         with duckdb.connect(str(self._db_path), read_only=True) as con:
             rows = con.execute(sql, [list(query_embedding), top_k]).fetchall()
+
+        return [
+            RetrievedChunk(
+                title=str(row[0]),
+                chunk_index=int(row[1]),
+                chunk_text=str(row[2]),
+                similarity=float(row[3]),
+            )
+            for row in rows
+        ]
+
+    def search_lexical(
+        self,
+        query_text: str,
+        top_k: int = 5,
+    ) -> list[RetrievedChunk]:
+        """Run BM25 full-text search in DuckDB over `title` and `chunk_text`."""
+        if not self._db_path.exists():
+            raise FileNotFoundError(f"Gold DuckDB database not found at: {self._db_path}")
+        if top_k <= 0:
+            raise ValueError("top_k must be a positive integer.")
+
+        cleaned_query = query_text.strip()
+        if not cleaned_query:
+            return []
+
+        self._ensure_fts_index_exists()
+        fts_schema = self._fts_schema_name()
+
+        # Use a CTE because DuckDB 2.x disallows filtering directly on a
+        # table-macro alias (`match_bm25`) inside the same WHERE clause.
+        sql = f"""
+            WITH scored AS (
+                SELECT
+                    title,
+                    chunk_index,
+                    chunk_text,
+                    {fts_schema}.match_bm25(chunk_id, ?) AS bm25_score
+                FROM {self._table_name}
+            )
+            SELECT title, chunk_index, chunk_text, bm25_score
+            FROM scored
+            WHERE bm25_score IS NOT NULL
+            ORDER BY bm25_score DESC
+            LIMIT ?
+        """
+        with duckdb.connect(str(self._db_path), read_only=True) as con:
+            self._load_fts_extension(con)
+            rows = con.execute(sql, [cleaned_query, top_k]).fetchall()
 
         return [
             RetrievedChunk(

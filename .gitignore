@@ -22,3 +22,4 @@ data/gold/*
 .pytest_cache/
 .ruff_cache/
 *.duckdb.wal
+reports/

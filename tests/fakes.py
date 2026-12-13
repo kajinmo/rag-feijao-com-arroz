@@ -125,10 +125,12 @@ def _cosine_similarity(vec_a: Sequence[float], vec_b: Sequence[float]) -> float:
 
 
 class FakeVectorStore:
-    """In-memory vector store replacing DuckDB with pure-Python cosine similarity."""
+    """In-memory vector store replacing DuckDB with pure-Python cosine and lexical search."""
 
     def __init__(self) -> None:
         self._items: list[tuple[TextChunk, list[float]]] = []
+        self.vector_search_calls: int = 0
+        self.lexical_search_calls: int = 0
 
     @property
     def count(self) -> int:
@@ -154,6 +156,7 @@ class FakeVectorStore:
         top_k: int = 5,
     ) -> list[RetrievedChunk]:
         """Rank stored chunks by descending cosine similarity and return Top-K."""
+        self.vector_search_calls += 1
         scored = [
             (
                 _cosine_similarity(query_embedding, emb),
@@ -163,6 +166,37 @@ class FakeVectorStore:
         ]
         scored.sort(key=lambda pair: pair[0], reverse=True)
 
+        return [
+            RetrievedChunk(
+                title=chunk.title,
+                chunk_index=chunk.chunk_index,
+                chunk_text=chunk.text,
+                similarity=score,
+            )
+            for score, chunk in scored[:top_k]
+        ]
+
+    def search_lexical(
+        self,
+        query_text: str,
+        top_k: int = 5,
+    ) -> list[RetrievedChunk]:
+        """Rank stored chunks by simple lowercase token overlap (in-memory BM25 substitute)."""
+        self.lexical_search_calls += 1
+        query_tokens = set(re.findall(r"[a-zA-ZÀ-ÿ0-9]+", query_text.lower()))
+        if not query_tokens:
+            return []
+
+        scored: list[tuple[float, TextChunk]] = []
+        for chunk, _ in self._items:
+            doc_tokens = set(
+                re.findall(r"[a-zA-ZÀ-ÿ0-9]+", f"{chunk.title} {chunk.text}".lower())
+            )
+            overlap = len(query_tokens & doc_tokens)
+            if overlap > 0:
+                scored.append((float(overlap), chunk))
+
+        scored.sort(key=lambda pair: pair[0], reverse=True)
         return [
             RetrievedChunk(
                 title=chunk.title,

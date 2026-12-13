@@ -26,3 +26,11 @@ class VectorStorePort(Protocol):
     ) -> list[RetrievedChunk]:
         """Return the Top-K most similar chunks ordered by descending similarity."""
         ...
+
+    def search_lexical(
+        self,
+        query_text: str,
+        top_k: int = 5,
+    ) -> list[RetrievedChunk]:
+        """Return the Top-K chunks matching `query_text` via lexical search (e.g., BM25/FTS)."""
+        ...

@@ -100,6 +100,13 @@ class EntityVerdict:
             )
 
 
+class SearchMode(str, Enum):
+    """Retrieval strategy used to fetch candidate Wikipedia chunks."""
+
+    VECTOR = "vector"
+    HYBRID = "hybrid"
+
+
 class MatchOutcome(str, Enum):
     """Evaluation classification comparing a judge verdict against ground truth."""
 
@@ -118,3 +125,20 @@ class ResolutionResult:
     retrieved_chunks: tuple[RetrievedChunk, ...]
     verdict: EntityVerdict
     outcome: MatchOutcome
+
+
+@dataclass(frozen=True)
+class EvaluationMetrics:
+    """Formal Entity Resolution quality metrics computed over a batch of results."""
+
+    total: int
+    tp: int
+    tn: int
+    fp: int
+    fn: int
+    wrong_entity: int
+    accuracy: float
+    precision: float
+    recall: float
+    f1_score: float
+    fpr: float

@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 
 from wiki_er.domain.models import WikiArticle
 from wiki_er.domain.wiki_rules import is_main_article, is_person_article
 from wiki_er.ports.article_store import ArticleRepositoryPort
 from wiki_er.ports.wiki_source import WikiSourcePort, WikitextCleanerPort
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -48,6 +51,11 @@ class IngestionService:
             raise ValueError("limit must be non-negative.")
 
         required = set(required_titles or set())
+        logger.info(
+            "Starting Bronze -> Silver ingestion (limit=%d, required_titles=%d)",
+            limit,
+            len(required),
+        )
         articles: list[WikiArticle] = []
         collected_page_ids: set[int] = set()
         collected_titles: set[str] = set()
@@ -115,6 +123,15 @@ class IngestionService:
 
         required_found = tuple(sorted(required & collected_titles))
         required_missing = tuple(sorted(required - collected_titles))
+        logger.info(
+            "Completed ingestion: scanned=%d saved=%d required_found=%d/%d",
+            scanned_pages,
+            len(articles),
+            len(required_found),
+            len(required),
+        )
+        if required_missing:
+            logger.warning("Missing required titles: %s", ", ".join(required_missing))
         return IngestionSummary(
             scanned_pages=scanned_pages,
             saved_articles=len(articles),

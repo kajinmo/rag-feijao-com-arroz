@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 
 from wiki_er.domain.chunking import build_contextual_chunks
@@ -9,6 +10,8 @@ from wiki_er.domain.models import TextChunk
 from wiki_er.ports.article_store import ArticleRepositoryPort
 from wiki_er.ports.embedder import EmbedderPort
 from wiki_er.ports.vector_store import VectorStorePort
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -44,6 +47,12 @@ class IndexingService:
     ) -> IndexingSummary:
         """Transform all Silver articles into indexed Gold vector chunks."""
         articles = self._article_repo.load_all()
+        logger.info(
+            "Starting Silver -> Gold indexing for %d articles (chunk_size=%d, overlap=%d)",
+            len(articles),
+            chunk_size,
+            chunk_overlap,
+        )
 
         all_chunks: list[TextChunk] = []
         next_chunk_id = 1
@@ -65,8 +74,10 @@ class IndexingService:
             )
 
         texts = [chunk.text for chunk in all_chunks]
+        logger.info("Embedding %d contextual chunks...", len(all_chunks))
         embeddings = self._embedder.embed_passages(texts)
         self._vector_store.save_chunks(all_chunks, embeddings)
+        logger.info("Indexed %d chunks from %d articles.", len(all_chunks), len(articles))
 
         return IndexingSummary(
             articles_processed=len(articles),

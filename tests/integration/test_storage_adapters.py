@@ -68,6 +68,43 @@ def test_duckdb_vector_store_save_and_cosine_search(tmp_path: Path) -> None:
     assert results[0].similarity > results[1].similarity
 
 
+def test_duckdb_vector_store_lexical_bm25_search(tmp_path: Path) -> None:
+    db_path = tmp_path / "gold" / "wiki_vectors_fts.duckdb"
+    store = DuckDBVectorStore(db_path=db_path, embedding_dim=4)
+
+    chunks = [
+        TextChunk(
+            1, 10, "Roberto Carlos", 0, "Roberto Carlos Braga é um cantor brasileiro.", True
+        ),
+        TextChunk(
+            2,
+            20,
+            "Roberto Carlos (futebolista)",
+            0,
+            "Lateral esquerdo da seleção brasileira de futebol.",
+            True,
+        ),
+        TextChunk(3, 30, "Daniel Vorcaro", 0, "Banqueiro brasileiro do Banco Master.", True),
+    ]
+    embeddings = [
+        [1.0, 0.0, 0.0, 0.0],
+        [0.0, 1.0, 0.0, 0.0],
+        [0.0, 0.0, 1.0, 0.0],
+    ]
+
+    store.save_chunks(chunks, embeddings)
+
+    # Accent-insensitive Portuguese BM25 query ("selecao" matches "seleção").
+    results = store.search_lexical("Roberto Carlos selecao lateral", top_k=2)
+
+    assert len(results) == 2
+    assert results[0].title == "Roberto Carlos (futebolista)"
+    assert results[0].similarity > results[1].similarity
+
+    # Blank query returns empty list without hitting DuckDB errors.
+    assert store.search_lexical("   ", top_k=2) == []
+
+
 def test_csv_subject_repository_reads_simulated_base() -> None:
     csv_path = Path("data/simulated_cpf_base.csv")
     if not csv_path.exists():

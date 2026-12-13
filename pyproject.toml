@@ -18,6 +18,9 @@ dependencies = [
     "tenacity>=9.1.4",
 ]
 
+[project.scripts]
+wiki-er = "wiki_er.entrypoints.cli:main"
+
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"

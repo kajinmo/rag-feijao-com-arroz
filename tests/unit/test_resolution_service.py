@@ -14,6 +14,7 @@ from tests.fakes import (
 from wiki_er.domain.models import (
     EntityVerdict,
     MatchOutcome,
+    SearchMode,
     SubjectRecord,
     WikiArticle,
 )
@@ -117,3 +118,38 @@ def test_resolution_service_rejects_non_positive_top_k() -> None:
     subject = SubjectRecord("CUST-1", "Teste", "000", "Contexto")
     with pytest.raises(ValueError, match="top_k"):
         service.resolve_one(subject, top_k=0)
+
+
+def test_resolution_service_vector_mode_skips_lexical_search() -> None:
+    embedder = FakeEmbedder()
+    vector_store = _build_indexed_store(embedder)
+    service = ResolutionService(
+        subject_repo=FakeSubjectRepository(),
+        embedder=embedder,
+        vector_store=vector_store,
+        judge=FakeEntityJudge(),
+    )
+    subject = SubjectRecord("CUST-1", "Ayrton Senna", "000", "Piloto de Fórmula 1")
+
+    service.resolve_one(subject, top_k=2, search_mode=SearchMode.VECTOR)
+
+    assert vector_store.vector_search_calls == 1
+    assert vector_store.lexical_search_calls == 0
+
+
+def test_resolution_service_hybrid_mode_queries_both_retrievers() -> None:
+    embedder = FakeEmbedder()
+    vector_store = _build_indexed_store(embedder)
+    service = ResolutionService(
+        subject_repo=FakeSubjectRepository(),
+        embedder=embedder,
+        vector_store=vector_store,
+        judge=FakeEntityJudge(),
+    )
+    subject = SubjectRecord("CUST-1", "Ayrton Senna", "000", "Piloto de Fórmula 1")
+
+    result = service.resolve_one(subject, top_k=2, search_mode=SearchMode.HYBRID)
+
+    assert vector_store.vector_search_calls == 1
+    assert vector_store.lexical_search_calls == 1
+    assert result.retrieved_chunks[0].title == "Ayrton Senna"
